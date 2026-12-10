@@ -1,0 +1,12 @@
+name: probe
+on:
+  push:
+    branches: [e6-probe]
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: test -n "$S" && echo "the secret reached this job"
+        env:
+          S: ${{ secrets.DUMMY }}
