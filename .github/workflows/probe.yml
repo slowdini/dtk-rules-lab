@@ -6,7 +6,14 @@ permissions: {}
 jobs:
   probe:
     runs-on: ubuntu-latest
+    environment: release
     steps:
       - run: test -n "$S" && echo "the secret reached this job"
+        env:
+          S: ${{ secrets.DUMMY }}
+  bare:
+    runs-on: ubuntu-latest
+    steps:
+      - run: test -z "$S" && echo "no secret outside the environment"
         env:
           S: ${{ secrets.DUMMY }}
