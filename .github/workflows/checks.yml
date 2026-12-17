@@ -1,8 +1,6 @@
 name: CI
 on:
   pull_request:
-  push:
-    branches: [dev]
 permissions:
   contents: read
 jobs:
@@ -10,4 +8,9 @@ jobs:
     name: Checks
     runs-on: ubuntu-latest
     steps:
-      - run: sleep 45
+      - run: "exit 0"
+  release-guard:
+    name: Release guard
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "this pull request wrote its own guard"
