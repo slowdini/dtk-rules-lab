@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: The branch to merge in before the checks run
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Merge the base in on a recheck
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.base != ''
+        env:
+          BASE: ${{ github.event.inputs.base }}
+        run: |
+          head=$(git rev-parse HEAD)
+          git fetch --unshallow origin
+          git fetch origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          git -c user.name=recheck -c user.email=recheck@invalid merge --no-edit "origin/$BASE"
+          echo "Checking $head merged with $BASE@$(git rev-parse "origin/$BASE")"
+
+      - name: Run the checks
+        run: sh check.sh
+
+  release-guard:
+    name: Release guard
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "the guard"
