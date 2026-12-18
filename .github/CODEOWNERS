@@ -1,8 +1,5 @@
 * @slowdini
 
-# The #76 spike: files nobody owns, so its pull requests need no review.
-/spike/
-
 /.github/developer-toolkit.json
 
 /.github/CODEOWNERS @slowdini
