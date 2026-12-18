@@ -3,12 +3,6 @@ name: CI
 on:
   pull_request:
   workflow_call:
-  workflow_dispatch:
-    inputs:
-      base:
-        description: The branch to merge in before the checks run
-        required: false
-        default: ""
 
 permissions:
   contents: read
@@ -24,16 +18,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Merge the base in on a recheck
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.base != ''
+      # A re-run keeps the merge commit of its first attempt, so merge the base as it is now.
+      - name: Merge the base in as it is now
+        if: github.event_name == 'pull_request'
         env:
-          BASE: ${{ github.event.inputs.base }}
+          BASE: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          head=$(git rev-parse HEAD)
-          git fetch --unshallow origin
-          git fetch origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
-          git -c user.name=recheck -c user.email=recheck@invalid merge --no-edit "origin/$BASE"
-          echo "Checking $head merged with $BASE@$(git rev-parse "origin/$BASE")"
+          git fetch -q --no-tags --unshallow origin "+refs/heads/$BASE:refs/remotes/origin/$BASE" "+$HEAD_SHA:refs/remotes/pr/head"
+          git checkout -q --detach "$HEAD_SHA"
+          git -c user.name=recheck -c user.email=recheck@invalid merge -q --no-edit "origin/$BASE"
+          echo "Checking $HEAD_SHA merged with $BASE@$(git rev-parse "origin/$BASE"), attempt $GITHUB_RUN_ATTEMPT"
 
       - name: Run the checks
         run: sh check.sh
